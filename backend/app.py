@@ -27,6 +27,7 @@ from backend.routes import (
     template_router,
     wizard_router,
     saas_router,
+    modul_router,
 )
 
 
@@ -107,6 +108,11 @@ def create_app() -> FastAPI:
         app.include_router(saas_router, prefix="/api", tags=["CMS - SaaS"])
         # NOT: Multi-tenant (TenantMiddleware) 2026-08'de kaldırıldı — tek site
         # işletildiği için gereksizdi. Bkz. saas_router.py başındaki not.
+
+    # ─── Modüller (Rezervasyon, CRM, SSS, Canlı Destek, Ek Sorular, iyzico,
+    # ─── E-posta, Sayfa-Widget, İletme bilgileri, Ana sayfa düzeni) ─────────
+    # Her zaman kayıtlı; açık/kapalı durumları veritabanından yönetilir.
+    app.include_router(modul_router, prefix="/api", tags=["Modüller"])
 
     # ─── Sitemap / robots.txt (production SEO) ────────────────────────────────
     # Mevcut URL'ler: /sitemap.xml, /sitemap-images.xml, /robots.txt

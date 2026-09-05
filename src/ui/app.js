@@ -901,7 +901,7 @@ let _aktifAdminSayfa = '';
 function adminSayfa(sayfa) {
   _aktifAdminSayfa = sayfa;
   document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('aktif'));
-  const harita = { portfoyler:0, yeni:1, belge:2, bannerlar:3, blog:4, forum:5, istekler:6, kullanicilar:7, ayarlar:8, hesabim:9, menuler:10, sayfalar:11, widgetler:12, tema:13, sablonlar:14, wizard:15 };
+  const harita = { portfoyler:0, yeni:1, belge:2, bannerlar:3, blog:4, forum:5, istekler:6, kullanicilar:7, ayarlar:8, hesabim:9, menuler:10, sayfalar:11, widgetler:12, tema:13, sablonlar:14, wizard:15, marketplace:16, saas:17, rezervasyonlar:18, crm:19, sss:20, 'canli-destek':21, 'ek-sorular':22, 'iletme-bilgileri':23, 'sayfa-widgetler':24, 'ana-sayfa':25, iyzico:26, epos:27, eposta:27 };
   const items = document.querySelectorAll('.sidebar-item');
   if (items[harita[sayfa]]) items[harita[sayfa]].classList.add('aktif');
   const ic = document.getElementById('admin-ic');
@@ -928,8 +928,17 @@ function adminSayfa(sayfa) {
   else if (sayfa === 'tema') adminTema();
   else if (sayfa === 'sablonlar') adminSablonlar();
   else if (sayfa === 'wizard') adminWizard();
-  else if (sayfa === 'marketplace') adminMarketplace();
   else if (sayfa === 'saas') adminSaaS();
+  else if (sayfa === 'rezervasyonlar') adminRezervasyonlar();
+  else if (sayfa === 'crm') adminCrm();
+  else if (sayfa === 'sss') adminSss();
+  else if (sayfa === 'canli-destek') adminCanliDestek();
+  else if (sayfa === 'ek-sorular') adminEkSorular();
+  else if (sayfa === 'iletme-bilgileri') adminIletmeBilgileri();
+  else if (sayfa === 'sayfa-widgetler') adminSayfaWidgetler();
+  else if (sayfa === 'ana-sayfa') adminAnaSayfa();
+  else if (sayfa === 'iyzico') adminIyzico();
+  else if (sayfa === 'eposta') adminEposta();
 }
 
 async function adminPortfoyler() {

@@ -314,6 +314,142 @@ CREATE TABLE IF NOT EXISTS api_integrations (
     olusturma     TEXT DEFAULT (datetime('now')),
     guncelleme    TEXT DEFAULT (datetime('now'))
 );
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- CMS v2.5 — Rezervasyon, CRM, SSS, Canlı Destek, Ek Sorular, iyzico, E-posta
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- ─── Rezervasyon ────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS rezervasyonlar (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    rezervasyon_no TEXT UNIQUE,
+    ad_soyad      TEXT NOT NULL,
+    telefon       TEXT DEFAULT '',
+    email         TEXT DEFAULT '',
+    tarih         TEXT DEFAULT '',
+    saat          TEXT DEFAULT '',
+    kisi          TEXT DEFAULT '',              -- kişi sayısı / yetişkin
+    cocuk         TEXT DEFAULT '',
+    mesaj         TEXT DEFAULT '',
+    portfoy_id    INTEGER,
+    tip           TEXT DEFAULT 'genel',         -- genel / tur / otel / gayrimenkul
+    durum         TEXT DEFAULT 'Beklemede',     -- Beklemede / Onaylandı / Reddedildi / Tamamlandı / İptal
+    cevap         TEXT DEFAULT '',
+    kullanici_id  INTEGER,
+    olusturma     TEXT DEFAULT (datetime('now')),
+    guncelleme    TEXT DEFAULT (datetime('now'))
+);
+
+-- ─── Ek Sorular (Tailor-made form) ──────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS ek_sorular (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    soru          TEXT NOT NULL,
+    tip           TEXT DEFAULT 'metin',         -- metin / textarea / telefon / email / select / checkbox / tarih
+    secenekler    TEXT DEFAULT '[]',            -- select/checkbox için JSON liste
+    zorunlu       INTEGER DEFAULT 0,
+    aktif         INTEGER DEFAULT 1,
+    sira          INTEGER DEFAULT 0,
+    olusturma     TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS soru_sayfalari (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    soru_id       INTEGER NOT NULL,
+    sayfa_id      INTEGER,                      -- NULL = tüm sayfalar
+    olusturma     TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY(soru_id) REFERENCES ek_sorular(id) ON DELETE CASCADE,
+    FOREIGN KEY(sayfa_id) REFERENCES pages(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS soru_yanitlari (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    soru_id       INTEGER NOT NULL,
+    musteri_id    INTEGER,                      -- crm_musteriler.id
+    deger         TEXT DEFAULT '',
+    olusturma     TEXT DEFAULT (datetime('now'))
+);
+
+-- ─── SSS (SSS / FAQ) ────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS sss_kategorileri (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    ad            TEXT NOT NULL,
+    sira          INTEGER DEFAULT 0,
+    aktif         INTEGER DEFAULT 1,
+    olusturma     TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS sss_sorulari (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    kategori_id   INTEGER,
+    soru          TEXT NOT NULL,
+    cevap         TEXT DEFAULT '',
+    sira          INTEGER DEFAULT 0,
+    aktif         INTEGER DEFAULT 1,
+    olusturma     TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY(kategori_id) REFERENCES sss_kategorileri(id) ON DELETE SET NULL
+);
+
+-- ─── Canlı Destek ───────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS canli_destek (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    oturum        TEXT DEFAULT '',
+    ad            TEXT DEFAULT '',
+    email         TEXT DEFAULT '',
+    mesaj         TEXT NOT NULL,
+    yanit         TEXT DEFAULT '',
+    durum         TEXT DEFAULT 'acik',          -- acik / yanitlandi / kapali
+    kullanici_id  INTEGER,
+    olusturma     TEXT DEFAULT (datetime('now')),
+    guncelleme    TEXT DEFAULT (datetime('now'))
+);
+
+-- ─── CRM ────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS crm_musteriler (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    ad_soyad      TEXT NOT NULL,
+    telefon       TEXT DEFAULT '',
+    email         TEXT DEFAULT '',
+    kaynak        TEXT DEFAULT 'web',           -- web / telefon / referans / reklam / birebir
+    durum         TEXT DEFAULT 'Potansiyel',    -- Potansiyel / Müşteri / Kayıp / Arşiv
+    ilgilenilen   TEXT DEFAULT '',              -- portfoy basligi / url
+    butce         TEXT DEFAULT '',
+    bolge         TEXT DEFAULT '',
+    notlar        TEXT DEFAULT '',
+    kullanici_id  INTEGER,
+    olusturma     TEXT DEFAULT (datetime('now')),
+    guncelleme    TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS crm_iletisimler (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    musteri_id    INTEGER NOT NULL,
+    tur           TEXT DEFAULT 'not',           -- arama / email / toplanti / not / sms / whatsapp
+    konu          TEXT DEFAULT '',
+    icerik        TEXT DEFAULT '',
+    kullanici_id  INTEGER,
+    olusturma     TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY(musteri_id) REFERENCES crm_musteriler(id) ON DELETE CASCADE
+);
+
+-- ─── Sayfa-Widget Atama ─────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS sayfa_widgetleri (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    sayfa_id      INTEGER NOT NULL,             -- pages.id
+    widget_id     INTEGER NOT NULL,
+    sira          INTEGER DEFAULT 0,
+    aktif         INTEGER DEFAULT 1,
+    olusturma     TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY(sayfa_id)  REFERENCES pages(id) ON DELETE CASCADE,
+    FOREIGN KEY(widget_id) REFERENCES widgets(id) ON DELETE CASCADE,
+    UNIQUE(sayfa_id, widget_id)
+);
+
+-- ─── E-Posta Log ────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS email_log (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    alici         TEXT DEFAULT '',
+    konu          TEXT DEFAULT '',
+    icerik        TEXT DEFAULT '',
+    durum         TEXT DEFAULT 'hazir',         -- hazir / gonderildi / hata
+    hata          TEXT DEFAULT '',
+    olusturma     TEXT DEFAULT (datetime('now'))
+);
 """
 
 
@@ -364,6 +500,11 @@ def init_db(database: Database | None = None) -> None:
         "ALTER TABLE bannerlar ADD COLUMN alt_metin TEXT DEFAULT ''",
         "ALTER TABLE bannerlar ADD COLUMN link_hedef TEXT DEFAULT '_self'",
         "ALTER TABLE templates ADD COLUMN modules TEXT DEFAULT '{}'",
+        "ALTER TABLE portfoyler ADD COLUMN ana_sayfa INTEGER DEFAULT 0",
+        "ALTER TABLE portfoyler ADD COLUMN ana_sira INTEGER DEFAULT 0",
+        "ALTER TABLE pages ADD COLUMN ana_sayfa INTEGER DEFAULT 0",
+        "ALTER TABLE pages ADD COLUMN ana_sira INTEGER DEFAULT 0",
+        "ALTER TABLE rezervasyonlar ADD COLUMN musteri_id INTEGER DEFAULT NULL",
     ]:
         try:
             c.execute(mig)
@@ -380,6 +521,9 @@ def init_db(database: Database | None = None) -> None:
     _seed_homepage_sections(c)
     _seed_plugins(c)
     _seed_api_integrations(c)
+    _seed_entegrasyon_ayarlari(c)
+    _seed_iletme_bilgileri(c)
+    _seed_sss(c)
 
     conn.commit()
     conn.close()
@@ -484,6 +628,62 @@ def _seed_api_integrations(c) -> None:
             "INSERT OR IGNORE INTO api_integrations (saglayici, ad, api_url, aktif) VALUES (?,?,?,0)",
             (saglayici, ad, api_url),
         )
+
+
+def _seed_entegrasyon_ayarlari(c) -> None:
+    """iyzico, e-posta ve SMS entegrasyon ayarları (site_ayarlari üzerinde)."""
+    defaults = {
+        # iyzico — Türk online ödeme altyapısı
+        "iyzico_aktif":          "0",
+        "iyzico_sandbox":        "1",
+        "iyzico_api_key":        "",
+        "iyzico_secret_key":     "",
+        "iyzico_base_url":       "https://sandbox-api.iyzipay.com",
+        "iyzico_odeme_basligi":  "Gayrimenkul Ödeme",
+        # E-Posta
+        "email_aktif":           "0",
+        "email_smtp_host":       "",
+        "email_smtp_port":       "587",
+        "email_smtp_ssl":        "1",
+        "email_smtp_user":       "",
+        "email_smtp_pass":       "",
+        "email_gonderen":        "Portföy Gayrimenkul",
+        "email_gonderen_adres":  "",
+        "email_karsi_odeme_istek":  "0",
+        # WhatsApp / SMS
+        "sms_aktif":             "0",
+        "whatsapp_api_aktif":    "0",
+    }
+    for k, v in defaults.items():
+        c.execute("INSERT OR IGNORE INTO site_ayarlari VALUES (?,?)", (k, v))
+
+
+def _seed_iletme_bilgileri(c) -> None:
+    """Koda gömülü olmayan, admin panelden düzenlenebilir bilgiler."""
+    defaults = {
+        # İletişim / iletme bilgileri
+        "iletisim_telefon":      "",
+        "iletisim_telefon2":     "",
+        "iletisim_whatsapp":     "",
+        "iletisim_email":        "",
+        "iletisim_adres":        "",
+        "iletisim_harita_url":   "",
+        "iletisim_calisma_saatleri": "Pazartesi – Cumartesi: 09:00 - 19:00",
+        "iletisim_acilis_metni": "Bize ulaşın; uzman ekibimiz size en kısa sürede dönüş yapar.",
+        # İletme / teslim bilgileri
+        "iletme_baslik":         "Emlak İletme ve Teslim Bilgileri",
+        "iletme_aciklama":       "Tapu, teslim ve devir süreçlerine dair bilgiler.",
+        "iletme_maddeler":       "[]",
+    }
+    for k, v in defaults.items():
+        c.execute("INSERT OR IGNORE INTO site_ayarlari VALUES (?,?)", (k, v))
+
+
+def _seed_sss(c) -> None:
+    """Varsayılan SSS kategorisi ve örnek sorular."""
+    c.execute(
+        "INSERT OR IGNORE INTO sss_kategorileri (id,ad,sira,aktif) VALUES (1,'Genel',0,1)"
+    )
 
 
 def _seed_templates(c) -> None:
